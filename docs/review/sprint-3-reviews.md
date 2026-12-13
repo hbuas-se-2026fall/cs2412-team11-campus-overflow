@@ -1,4 +1,4 @@
-\# Sprint 3 跨成员代码评审记录
+# Sprint 3 跨成员代码评审记录
 
 
 
@@ -10,15 +10,15 @@
 
 
 
-\## 1. PR #29 · chore(ci): add checkstyle, jacoco threshold and sonar gate
+## 1. PR #29 · chore(ci): add checkstyle, jacoco threshold and sonar gate
 
 
 
-\- 评审人：林纹宇
+- 评审人：林纹宇
 
-\- 作者：鲍欣宇
+- 作者：鲍欣宇
 
-\- 意见数：5
+- 意见数：5
 
 
 
@@ -38,31 +38,15 @@
 
 
 
-\## 2. PR #25 · test(qa): raise domain aggregate coverage
+## 2. PR #25 · test(qa): raise domain aggregate coverage
 
 
 
-\- 评审人：向宇航
+- 评审人：向宇航
 
-\- 作者：曹文
+- 作者：曹文
 
-\- 意见数：5
-
-
-
-（按上表结构填实际评论）
-
-
-
-\## 3. PR #26 · docs(team): add code review checklist v1.0
-
-
-
-\- 评审人：杨杰
-
-\- 作者：向宇航
-
-\- 意见数：5
+- 意见数：5
 
 
 
@@ -70,31 +54,15 @@
 
 
 
-\## 4. PR #28 · style(backend): wrap lines over 120 chars for checkstyle
+## 3. PR #26 · docs(team): add code review checklist v1.0
 
 
 
-\- 评审人：鲍欣宇
+- 评审人：杨杰
 
-\- 作者：曹文
+- 作者：向宇航
 
-\- 意见数：5
-
-
-
-（按上表结构填实际评论）
-
-
-
-\## 5. PR #27 · test(qa): add question api contract test
-
-
-
-\- 评审人：曹文
-
-\- 作者：杨杰
-
-\- 意见数：5
+- 意见数：5
 
 
 
@@ -102,11 +70,43 @@
 
 
 
-\## 小结
+## 4. PR #28 · style(backend): wrap lines over 120 chars for checkstyle
 
 
 
-\- 评审总数：5 个 PR，25 条意见
+- 评审人：鲍欣宇
 
-\- 已解决：\_\_ 条；保留意见：\_\_ 条
+- 作者：曹文
+
+- 意见数：5
+
+
+
+（按上表结构填实际评论）
+
+
+
+## 5. PR #27 · test(qa): add question api contract test
+
+
+
+- 评审人：曹文
+
+- 作者：杨杰
+
+- 意见数：5
+
+
+
+（按上表结构填实际评论）
+
+
+
+## 小结
+
+
+
+- 评审总数：5 个 PR，25 条意见
+
+- 已解决：__ 条；保留意见：__ 条
 
