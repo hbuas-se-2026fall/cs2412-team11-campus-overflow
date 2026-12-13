@@ -4,8 +4,10 @@
 已采纳（Lab 4，Sprint 2）
 
 ## 背景
-[为什么现在要定包结构：27 个 Maven 模块、6 个限界上下文（identity / qa / reputation / discovery / shared-kernel / bootstrap），
-多人并行开发，若无强约束会出现跨上下文直接依赖、领域层混入 Spring 注解等问题。]
+27 个 Maven 模块、6 个限界上下文（identity / qa / reputation / discovery / shared-kernel / bootstrap）
+由 5 人并行开发。如果没有强约束，很快会出现两类腐化：跨上下文直接依赖对方的内部实现，
+以及领域层混入 Spring 注解导致单元测试必须启动容器。这两类问题在评审中靠人眼盯不住，
+必须在编译期和 CI 里拦住，因此需要先把包结构与依赖方向定死。
 
 ## 决策
 1. 每个限界上下文拆 5 个子模块：`-api` / `-domain` / `-application` / `-infrastructure` / `-interfaces`。
