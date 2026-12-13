@@ -72,13 +72,97 @@ jobs:
         run: npm run build
 
   images:
-    name: 容器镜像构建
+    name: 容器镜像构建与冒烟
     runs-on: ubuntu-latest
     needs: [backend, frontend]
     if: github.event_name == 'push'
+    permissions:
+      contents: read
+      packages: write
     steps:
       - uses: actions/checkout@v4
       - name: 构建后端镜像
         run: docker build -f deploy/backend.Dockerfile -t campus-overflow-backend:${{ github.sha }} .
       - name: 构建前端镜像
         run: docker build -f deploy/frontend.Dockerfile -t campus-overflow-web:${{ github.sha }} .
+      # 阶段 6：Smoke Test —— 真正把镜像跑起来，用 /actuator/health/readiness 判定可用
+      - name: Smoke Test（拉起 MySQL/Redis/后端/前端并校验健康检查）
+        run: |
+          set -euo pipefail
+          NET=co-smoke
+          docker network create "$NET"
+          docker run -d --name co-smoke-mysql --network "$NET" \
+            -e MYSQL_ROOT_PASSWORD=root_dev_pwd -e MYSQL_DATABASE=campus_overflow \
+            -e MYSQL_USER=campus -e MYSQL_PASSWORD=campus_dev_pwd \
+            mysql:8.0.39 --character-set-server=utf8mb4 --collation-server=utf8mb4_0900_ai_ci
+          docker run -d --name co-smoke-redis --network "$NET" redis:7-alpine
+          sleep 20
+          docker run -d --name co-smoke-backend --network "$NET" -p 8080:8080 \
+            -e SPRING_PROFILES_ACTIVE=prod -e DB_HOST=co-smoke-mysql -e DB_USER=campus \
+            -e DB_PASSWORD=campus_dev_pwd -e REDIS_HOST=co-smoke-redis \
+            -e CO_FIELD_KEY=GB7LwwDgcWpslCMsYtIkTbDrzER+IbjJwhtSu7LPz1I= \
+            campus-overflow-backend:${{ github.sha }}
+          for i in $(seq 1 60); do
+            if curl -fsS http://localhost:8080/actuator/health/readiness > /dev/null; then
+              echo "backend readiness OK after ${i} tries"
+              break
+            fi
+            sleep 3
+          done
+          curl -fsS http://localhost:8080/actuator/health/readiness
+          docker run -d --name co-smoke-web --network "$NET" -p 80:80 campus-overflow-web:${{ github.sha }}
+          sleep 5
+          curl -fsS http://localhost/ | head -c 300
+      - name: Smoke Test 失败时打印容器日志
+        if: failure()
+        run: |
+          docker logs --tail 120 co-smoke-backend || true
+          docker logs --tail 40 co-smoke-mysql || true
+          docker logs --tail 20 co-smoke-web || true
+      # 阶段 7：推送到 GitHub 容器仓库（PDF Step4：docker build → push to registry）
+      - name: 登录 GHCR
+        run: echo "${{ secrets.GITHUB_TOKEN }}" | docker login ghcr.io -u ${{ github.actor }} --password-stdin
+      - name: 推送镜像到 GHCR
+        run: |
+          set -euo pipefail
+          OWNER=$(echo "${{ github.repository_owner }}" | tr '[:upper:]' '[:lower:]')
+          docker tag campus-overflow-backend:${{ github.sha }} ghcr.io/$OWNER/co-backend:${{ github.sha }}
+          docker tag campus-overflow-backend:${{ github.sha }} ghcr.io/$OWNER/co-backend:latest
+          docker tag campus-overflow-web:${{ github.sha }} ghcr.io/$OWNER/co-web:${{ github.sha }}
+          docker tag campus-overflow-web:${{ github.sha }} ghcr.io/$OWNER/co-web:latest
+          docker push ghcr.io/$OWNER/co-backend:${{ github.sha }}
+          docker push ghcr.io/$OWNER/co-backend:latest
+          docker push ghcr.io/$OWNER/co-web:${{ github.sha }}
+          docker push ghcr.io/$OWNER/co-web:latest
+
+  # 阶段 8：部署到课程测试服务器（PDF Step4 SSH 部署）。
+  # 未配置仓库变量 DEPLOY_HOST 时整段跳过，因此不会影响当前流水线。
+  deploy:
+    name: 部署到测试服务器
+    runs-on: ubuntu-latest
+    needs: [images]
+    if: github.event_name == 'push' && vars.DEPLOY_HOST != ''
+    steps:
+      - name: SSH 执行 docker compose pull && up -d
+        uses: appleboy/ssh-action@v1.0.3
+        with:
+          host: ${{ vars.DEPLOY_HOST }}
+          username: ${{ vars.DEPLOY_USER }}
+          key: ${{ secrets.DEPLOY_KEY }}
+          script: |
+            cd ${{ vars.DEPLOY_PATH }}
+            docker compose pull
+            docker compose up -d
+      - name: 线上 Smoke Test
+        run: |
+          set -euo pipefail
+          for i in $(seq 1 30); do
+            if curl -fsS "http://${{ vars.DEPLOY_HOST }}/actuator/health"; then
+              echo "线上健康检查通过"
+              exit 0
+            fi
+            sleep 5
+          done
+          echo "线上健康检查失败"
+          exit 1
+

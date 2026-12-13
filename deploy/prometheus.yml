@@ -1,6 +1,10 @@
 global:
   scrape_interval: 15s
 
+# 告警规则（Lab 8 Step 5）：P95、5xx 错误率、发件箱积压、死信、声誉对账不一致
+rule_files:
+  - /etc/prometheus/alert-rules.yml
+
 scrape_configs:
   - job_name: campus-overflow
     metrics_path: /actuator/prometheus

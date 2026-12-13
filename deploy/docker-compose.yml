@@ -74,7 +74,9 @@ services:
     image: prom/prometheus:v2.54.1
     container_name: co-prometheus
     profiles: ["observability"]
-    volumes: ["./prometheus.yml:/etc/prometheus/prometheus.yml:ro"]
+    volumes:
+      - ./prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - ./alert-rules.yml:/etc/prometheus/alert-rules.yml:ro
     ports: ["9090:9090"]
 
   grafana:
@@ -85,7 +87,11 @@ services:
       GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_PASSWORD:-admin}
     depends_on: [prometheus]
     ports: ["3000:3000"]
-    volumes: ["grafana-data:/var/lib/grafana"]
+    volumes:
+      - "grafana-data:/var/lib/grafana"
+      # 预置数据源与 Dashboard（Lab 8 Step 5），打开 Grafana 即可看到「CampusOverflow 运行概览」
+      - ./grafana/provisioning:/etc/grafana/provisioning:ro
+      - ./grafana/dashboards:/var/lib/grafana/dashboards:ro
 
   # ======= 新增的 SonarQube 服务 =======
   sonarqube:
