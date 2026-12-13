@@ -1,0 +1,60 @@
+# CampusOverflow 告警规则（Lab 8 Step 5 要求至少 1 条，这里按 arc42 适应度函数给出 5 条）
+# 由 deploy/prometheus.yml 的 rule_files 加载；Prometheus 自身负责求值并在 /alerts 页面展示。
+groups:
+  - name: campus-overflow-slo
+    rules:
+      # 接口 P95 超过 500ms（PDF 建议阈值）
+      - alert: ApiP95LatencyHigh
+        expr: |
+          histogram_quantile(
+            0.95,
+            sum by (le) (rate(http_server_requests_seconds_bucket{uri!~".*actuator.*"}[5m]))
+          ) > 0.5
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "API P95 延迟超过 500ms"
+          description: "近 5 分钟 P95 = {{ $value | humanizeDuration }}，检查慢 SQL 与发件箱积压。"
+
+      # 5xx 错误率超过 1%（PDF 建议阈值）
+      - alert: Http5xxRateHigh
+        expr: |
+          sum(rate(http_server_requests_seconds_count{status=~"5.."}[5m]))
+            / clamp_min(sum(rate(http_server_requests_seconds_count[5m])), 0.001) > 0.01
+        for: 5m
+        labels:
+          severity: critical
+        annotations:
+          summary: "5xx 错误率超过 1%"
+          description: "当前 5xx 占比 {{ $value | humanizePercentage }}。"
+
+      # 发件箱积压（事务性发件箱投递阻塞）
+      - alert: OutboxBacklogHigh
+        expr: co_outbox_backlog > 100
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "发件箱积压超过 100 条"
+          description: "事件投递可能阻塞，检查 co_outbox_published_total 与 co_outbox_failed_total 增速。"
+
+      # 死信：任何一条都需要人工介入
+      - alert: OutboxDeadLetters
+        expr: co_outbox_dead_letters > 0
+        for: 1m
+        labels:
+          severity: critical
+        annotations:
+          summary: "存在死信事件"
+          description: "事件重试超过上限，需人工处理后把 attempts 清零重放。"
+
+      # 声誉对账不一致（FF-8 应恒为 0）
+      - alert: ReputationMismatch
+        expr: co_reputation_mismatches > 0
+        for: 1m
+        labels:
+          severity: critical
+        annotations:
+          summary: "声誉账本与投影不一致"
+          description: "对账任务发现 {{ $value }} 个账户不一致，执行 ReputationLedgerService 重算。"
