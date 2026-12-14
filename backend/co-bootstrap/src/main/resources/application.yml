@@ -71,6 +71,12 @@ management:
   metrics:
     tags:
       application: campus-overflow
+    # 输出 http.server.requests 的直方图桶，Prometheus 才能用 histogram_quantile 计算 P95（Lab 8 Step 5 告警依赖）
+    distribution:
+      percentiles-histogram:
+        http.server.requests: true
+      slo:
+        http.server.requests: 100ms,300ms,500ms,1s
 
 logging:
   level:
