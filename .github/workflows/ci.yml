@@ -97,22 +97,37 @@ jobs:
             mysql:8.0.39 --character-set-server=utf8mb4 --collation-server=utf8mb4_0900_ai_ci
           docker run -d --name co-smoke-redis --network "$NET" redis:7-alpine
           sleep 20
-          docker run -d --name co-smoke-backend --network "$NET" -p 8080:8080 \
+          docker run -d --name co-smoke-backend --network "$NET" --network-alias backend -p 8080:8080 \
             -e SPRING_PROFILES_ACTIVE=prod -e DB_HOST=co-smoke-mysql -e DB_USER=campus \
             -e DB_PASSWORD=campus_dev_pwd -e REDIS_HOST=co-smoke-redis \
             -e CO_FIELD_KEY=GB7LwwDgcWpslCMsYtIkTbDrzER+IbjJwhtSu7LPz1I= \
             campus-overflow-backend:${{ github.sha }}
+          READY=0
           for i in $(seq 1 60); do
-            if curl -fsS http://localhost:8080/actuator/health/readiness > /dev/null; then
+            if curl -fsS -o /dev/null http://localhost:8080/actuator/health/readiness 2>/dev/null; then
               echo "backend readiness OK after ${i} tries"
+              READY=1
               break
             fi
             sleep 3
           done
-          curl -fsS http://localhost:8080/actuator/health/readiness
+          if [ "$READY" != "1" ]; then
+            echo "backend 未在 180 秒内就绪"
+            exit 1
+          fi
+          curl -fsS -o /dev/null -w "backend readiness=%{http_code}\n" http://localhost:8080/actuator/health/readiness
           docker run -d --name co-smoke-web --network "$NET" -p 80:80 campus-overflow-web:${{ github.sha }}
-          sleep 5
-          curl -fsS http://localhost/ | head -c 300
+          WEB=000
+          for i in $(seq 1 20); do
+            WEB=$(curl -s -o /dev/null -w '%{http_code}' http://localhost/ || true)
+            if [ "$WEB" = "200" ]; then
+              echo "web 首页 OK after ${i} tries"
+              break
+            fi
+            sleep 2
+          done
+          echo "web 首页状态码=$WEB"
+          test "$WEB" = "200"
       - name: Smoke Test 失败时打印容器日志
         if: failure()
         run: |
