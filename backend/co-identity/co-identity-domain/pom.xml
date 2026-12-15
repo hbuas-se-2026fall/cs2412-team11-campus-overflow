@@ -10,7 +10,7 @@
     </parent>
     <artifactId>co-identity-domain</artifactId>
     <packaging>jar</packaging>
-    <name>Identity 身份与认证 :: domain（纯 Java）</name>
+    <name>Identity 身份与认证 :: domain</name>
     <dependencies>
         <dependency>
             <groupId>com.campusoverflow</groupId>

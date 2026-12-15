@@ -10,7 +10,7 @@
     </parent>
     <artifactId>co-qa-domain</artifactId>
     <packaging>jar</packaging>
-    <name>Q&amp;A 问答核心 :: domain（纯 Java）</name>
+    <name>Q&amp;A 问答核心 :: domain</name>
     <dependencies>
         <dependency>
             <groupId>com.campusoverflow</groupId>
